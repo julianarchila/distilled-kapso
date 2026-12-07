@@ -2162,7 +2162,7 @@ export const deprecateFlow: API.OperationMethod<
 }));
 
 export type DownloadMediaError = KapsoOpError;
-/** Download media file Download a media file using a short-lived authenticated token. Tokens are returned in the `download_url` field of the [Get media URL](#operation/getMediaUrl) response. They expire 4 minutes after issue. No `X-API-Key` header is needed -- authentication is embedded in the token. */
+/** Download media file Download a media file using a short-lived authenticated token. Tokens are returned in the `download_url` field of the [Get media URL](#operation/getMediaUrl) response. They expire 4 minutes after issue. No `X-API-Key` header is needed -- authentication is embedded in the token. The file is always sent as a download (`Content-Disposition: attachment`), never rendered inline. HTML, SVG, XML and other types a browser can run are returned as `application/octet-stream`. Executables and scripts are not served and return `403`. */
 export const downloadMedia: API.OperationMethod<
   DownloadMediaRequest,
   DownloadMediaResponse,

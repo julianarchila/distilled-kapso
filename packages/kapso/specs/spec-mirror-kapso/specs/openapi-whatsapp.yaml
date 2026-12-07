@@ -124,10 +124,15 @@ components:
       description: Another message to this recipient is still being sent. Wait and retry.
       required:
         - error
+        - code
       properties:
         error:
           type: string
           example: Another message is already in-flight for this conversation. Please retry shortly.
+        code:
+          type: string
+          description: Always `outbound_in_flight`. Match on this instead of the message text.
+          example: outbound_in_flight
     ThreadOwnershipError:
       type: object
       description: |
@@ -3412,6 +3417,7 @@ paths:
                   description: A message is currently being sent to this recipient. Wait and retry.
                   value:
                     error: Another message is already in-flight for this conversation. Please retry shortly.
+                    code: outbound_in_flight
                 thread_not_owner:
                   summary: Another app handles the conversation
                   description: |
@@ -5122,6 +5128,10 @@ paths:
         They expire 4 minutes after issue.
 
         No `X-API-Key` header is needed — authentication is embedded in the token.
+
+        The file is always sent as a download (`Content-Disposition: attachment`), never rendered inline.
+        HTML, SVG, XML and other types a browser can run are returned as `application/octet-stream`.
+        Executables and scripts are not served and return `403`.
       operationId: downloadMedia
       parameters:
         - name: token
@@ -5136,15 +5146,27 @@ paths:
           description: Media file bytes
           headers:
             Content-Type:
-              description: MIME type of the media file
+              description: |
+                MIME type of the media file without parameters (for example `audio/ogg` for `audio/ogg; codecs=opus`).
+                `application/octet-stream` for HTML, SVG, XML and other active content, or when the type is missing or malformed.
               schema:
                 type: string
                 example: image/jpeg
             Content-Disposition:
-              description: Inline disposition with media ID as filename
+              description: Attachment disposition with the media ID as filename
               schema:
                 type: string
-                example: inline; filename="2621233374848975"
+                example: attachment; filename="2621233374848975"
+            X-Content-Type-Options:
+              description: Always `nosniff`, so browsers keep the returned `Content-Type`
+              schema:
+                type: string
+                example: nosniff
+            Content-Security-Policy:
+              description: Sandbox policy that stops the file from running if a browser opens it
+              schema:
+                type: string
+                example: default-src 'none'; sandbox
             Cache-Control:
               description: Cache directive (tokens are short-lived)
               schema:
@@ -5155,6 +5177,16 @@ paths:
               schema:
                 type: string
                 format: binary
+        "403":
+          description: File type is not allowed (executables and scripts)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: File type is not allowed
         "404":
           description: Token missing, invalid, expired, or media not found
         "502":
